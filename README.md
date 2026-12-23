@@ -40,7 +40,7 @@ An always-on collector runs `node bin/update.js --watch --push`. It commits `dat
 
 - The collector needs a machine that is always on. A tracker using a 15-minute GitHub Actions schedule got a snapshot only about every five hours.
 - The API sends no CORS header, so browsers can't call it directly.
-- The page warns visitors when data is more than 30 minutes old, so publish more often than that.
+- GGG's `last_update` moves only when a league changes. `data/checked.json` holds the last successful check, and the page warns visitors when that is over 45 minutes old.
 
 ## Credits
 

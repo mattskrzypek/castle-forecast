@@ -6,7 +6,7 @@ const SHAPES = {
   other: 'M-.9-.9H.9V.9H-.9Z',
 };
 const REFRESH = 5 * 60_000;
-const STALE = 30 * 60_000;
+const STALE = 45 * 60_000;
 const $ = (id) => document.getElementById(id);
 const kind = (faction) => (faction in SHAPES ? faction : 'other');
 
@@ -152,13 +152,13 @@ function drawAll() {
 
 function drawLead() {
   const first = data.castles.find((c) => c.i === data.picks[0]);
-  const stale = Date.now() - Date.parse(data.updated) > STALE;
+  const stale = Date.now() - Date.parse(data.checked) > STALE;
   $('headline').textContent = first ? `${first.name} is the castle most likely to fall` : 'Not enough captures to forecast yet';
   $('standfirst').textContent = first
     ? `${LEAGUES[league]} league. ${pct(first.p)} chance of a new owner within 24 hours of ${when(data.updated)}.`
     : `${LEAGUES[league]} league. Data as of ${when(data.updated)}.`;
   $('stale').hidden = !stale;
-  $('stale').textContent = stale ? `GGG's castle feed has had no new data since ${when(data.updated)}. The odds below start from that moment and may be out of date.` : '';
+  $('stale').textContent = stale ? `The last successful check of GGG's castle feed was ${when(data.checked)}. The odds below may be out of date.` : '';
 }
 
 function drawLeagues() {

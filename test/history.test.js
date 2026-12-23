@@ -68,3 +68,22 @@ test('a later capture after a long feed gap leaves the window unknown', () => {
   const h = [at('2026-12-18T10:00:00Z', START), at('2026-12-20T00:00:00Z', '2026-12-19T20:00:00Z')];
   assert.equal(capturedWithin(h, 1, '2026-12-18T10:00:00Z', 24), null);
 });
+
+test('time spent checking an unchanged feed counts as observed', () => {
+  const d = dir();
+  appendSnapshot(d, { t: '2026-12-18T10:00:00Z', castles: { 1: c() } });
+  // Checked until 11:50 the next day with no change, then a capture at noon.
+  appendSnapshot(d, { t: '2026-12-19T12:01:00Z', castles: { 1: c({ cap: '2026-12-19T12:00:00Z' }) } }, '2026-12-19T11:50:00Z');
+  const h = loadHistory(d);
+  assert.deepEqual(h.map((s) => s.t), ['2026-12-18T10:00:00Z', '2026-12-19T11:50:00Z', '2026-12-19T12:01:00Z']);
+  assert.equal(h[1].castles[1].cap, START);
+  assert.equal(capturedWithin(h, 1, '2026-12-18T10:00:00Z', 24), false);
+});
+
+test('a quiet league is known to be unchanged up to the last check', () => {
+  const d = dir();
+  appendSnapshot(d, { t: '2026-12-18T10:00:00Z', castles: { 1: c() } });
+  assert.equal(loadHistory(d, '2026-12-19T10:30:00Z').at(-1).t, '2026-12-19T10:30:00Z');
+  assert.equal(capturedWithin(loadHistory(d, '2026-12-19T10:30:00Z'), 1, '2026-12-18T10:00:00Z', 24), false);
+  assert.equal(loadHistory(d, '2026-12-18T09:00:00Z').length, 1);
+});

@@ -1,5 +1,9 @@
 // Append-only snapshot history: one JSONL file per UTC day. The first line of
 // a file is a full snapshot, the rest hold only the fields that changed.
+//
+// GGG's timestamp moves only when something changes in a league. `seen` records
+// how long the previous snapshot was still current, so quiet hours count as
+// observed instead of looking like an outage.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -16,16 +20,28 @@ function readDay(path) {
     castles = { ...castles };
     for (const [i, change] of Object.entries(row.set ?? {})) castles[i] = { ...castles[i], ...change };
     for (const i of row.gone ?? []) delete castles[i];
-    out.push({ t: row.t, castles });
+    out.push({ t: row.t, castles, seen: row.seen });
   }
   return out;
 }
 
 const dayFiles = (dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort() : []);
 
-export const loadHistory = (dir) => dayFiles(dir).flatMap((f) => readDay(join(dir, f)));
+export function loadHistory(dir, checked) {
+  const out = [];
+  const stillCurrent = (until) => {
+    const last = out.at(-1);
+    if (last && until > last.t) out.push({ t: until, castles: last.castles });
+  };
+  for (const { t, castles, seen } of dayFiles(dir).flatMap((f) => readDay(join(dir, f)))) {
+    if (seen && seen < t) stillCurrent(seen);
+    out.push({ t, castles });
+  }
+  if (checked) stillCurrent(checked);
+  return out;
+}
 
-export function appendSnapshot(dir, snap) {
+export function appendSnapshot(dir, snap, seen) {
   mkdirSync(dir, { recursive: true });
   const file = `${snap.t.slice(0, 10)}.jsonl`;
   const path = join(dir, file);
@@ -40,7 +56,7 @@ export function appendSnapshot(dir, snap) {
     if (changed.length) set[i] = Object.fromEntries(changed);
   }
   const gone = Object.keys(base).filter((i) => !(i in snap.castles)).map(Number);
-  const row = { t: snap.t, set, ...(gone.length && { gone }) };
+  const row = { t: snap.t, ...(prev && seen > prev.t && seen < snap.t && { seen }), set, ...(gone.length && { gone }) };
   const unterminated = existsSync(path) && !readFileSync(path, 'utf8').endsWith('\n');
   appendFileSync(path, `${unterminated ? '\n' : ''}${JSON.stringify(row)}\n`);
   return true;

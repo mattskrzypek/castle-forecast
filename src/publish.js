@@ -4,13 +4,14 @@ import { scoreForecasts, attackerRecord } from './scorecard.js';
 import { chronicle, playerName } from './chronicle.js';
 import { castleLabel } from './names.js';
 
-export function sitePayload(league, history, ledger) {
+export function sitePayload(league, history, ledger, checked) {
   const now = history.at(-1);
   const label = (i) => castleLabel(league, i, now.castles[i]);
   const current = forecast(history);
   const byIndex = new Map(current?.castles.map((x) => [x.i, x]));
   return {
     updated: now.t,
+    checked: checked ?? now.t,
     since: history[0].t,
     castles: Object.entries(now.castles).map(([i, k]) => {
       const f = byIndex.get(Number(i));

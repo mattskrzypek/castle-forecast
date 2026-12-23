@@ -15,12 +15,18 @@ import { sitePayload } from '../src/publish.js';
 import { pushData } from '../src/push.js';
 
 const PUSH_EVERY = 15 * 60_000;
+const FEED_DELAY = 10 * 60_000; // changes can take several minutes to reach the feed
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const root = join(import.meta.dirname, '..');
 const siteData = join(root, 'site', 'data');
 mkdirSync(siteData, { recursive: true });
 mkdirSync(join(root, 'data', 'forecasts'), { recursive: true });
+
+const checkedPath = join(root, 'data', 'checked.json');
+const checked = existsSync(checkedPath) ? JSON.parse(readFileSync(checkedPath, 'utf8')) : {};
+const iso = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
+const observedUntil = (league) => checked[league] && iso(Date.parse(checked[league]) - FEED_DELAY);
 
 const readLedger = (path) => (existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 
@@ -31,13 +37,16 @@ async function update(league) {
   let locked = false;
   if (!flag('no-fetch')) {
     try {
-      if (appendSnapshot(dir, await fetchSnapshot(league))) note = 'new snapshot';
+      const snapshot = await fetchSnapshot(league);
+      if (appendSnapshot(dir, snapshot, observedUntil(league))) note = 'new snapshot';
+      checked[league] = iso(Date.now());
+      writeFileSync(checkedPath, `${JSON.stringify(checked)}\n`);
     } catch (err) {
       note = `feed unavailable (${err.message})`;
     }
   }
 
-  const history = loadHistory(dir);
+  const history = loadHistory(dir, observedUntil(league));
   if (!history.length) return { note: `${league}: ${note}, no history yet`, locked };
   let ledger = readLedger(ledgerPath);
   if (!flag('no-fetch') && lockDue(ledger, history.at(-1).t, Date.now())) {
@@ -51,7 +60,7 @@ async function update(league) {
     }
   }
   const out = join(siteData, `${league}.json`);
-  writeFileSync(`${out}.tmp`, JSON.stringify(sitePayload(league, history, ledger)));
+  writeFileSync(`${out}.tmp`, JSON.stringify(sitePayload(league, history, ledger, checked[league])));
   renameSync(`${out}.tmp`, out);
   return { note: `${league}: ${note}`, locked };
 }
