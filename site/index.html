@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castle Forecast: which PoE 2 castles fall next</title>
+<meta name="description" content="Daily odds of which Path of Exile 2 endgame castles will be captured in the next 24 hours, scored in public.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#top-ten">Skip to the forecast</a>
+<header class="bar">
+  <p class="brand">Castle Forecast</p>
+  <nav aria-label="League" id="leagues"></nav>
+  <button type="button" id="theme">Dark theme</button>
+</header>
+
+<main id="main" aria-busy="true">
+  <p id="status" role="status">Loading the latest forecast.</p>
+
+  <div id="content" hidden>
+    <section class="lead" aria-labelledby="headline">
+      <h1 id="headline"></h1>
+      <p id="standfirst"></p>
+      <p id="stale" class="notice" hidden></p>
+    </section>
+
+    <div class="chart">
+      <section class="map" aria-labelledby="map-title">
+        <h2 id="map-title">Threat map</h2>
+        <svg id="map" role="img" aria-labelledby="map-desc"><desc id="map-desc"></desc></svg>
+        <ul class="key" id="key"></ul>
+        <div id="detail" class="detail" aria-live="polite"></div>
+      </section>
+      <section aria-labelledby="top-title">
+        <h2 id="top-title">Most likely to fall in 24 hours</h2>
+        <ol id="top-ten" class="top" tabindex="-1"></ol>
+      </section>
+    </div>
+
+    <section class="score" aria-labelledby="score-title">
+      <div>
+        <h2 id="score-title">Is it any good?</h2>
+        <p id="verdict" class="verdict"></p>
+        <p>The rival is a rule any player could use: pick the ten weakest castles that touch an enemy. If the forecast can't beat that over 14 live days, it isn't worth running.</p>
+        <p id="attacker"></p>
+      </div>
+      <div class="scroll" id="days"></div>
+      <div class="scroll" id="calibration"></div>
+    </section>
+
+    <section class="chronicle" aria-labelledby="chronicle-title">
+      <h2 id="chronicle-title">War chronicle</h2>
+      <div id="chronicle"></div>
+    </section>
+
+    <details class="all">
+      <summary>Odds for every castle</summary>
+      <div class="scroll" id="all"></div>
+    </details>
+
+    <section class="method" aria-labelledby="method-title">
+      <h2 id="method-title">How the odds are made</h2>
+      <p>For each castle the forecast looks at how many neighbours are hostile, its strength, how long it has been held and how many commanders it has. It learns from what happened to castles in similar positions over the past three weeks. Each league is learned separately.</p>
+      <p>Once a day the odds are locked before the outcome is known, then scored 24 hours later. Replays apply the same method to older data, using only what was known at the time. They are listed separately because the method was designed after seeing those days.</p>
+      <p>It can't see players' plans. GGG reports only a castle's latest capture, so quick back-and-forth flips between checks go uncounted.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>Castle data from <a href="https://pathofexile2.com/news/13210">GGG's public castle API</a>. History before launch and trade league castle names from <a href="https://github.com/moranmoa/poe2-castle-map">poe2-castle-map</a> and <a href="https://github.com/ArataCoder/wraeclast-war-room">Wraeclast War Room</a>.</p>
+  <p>This is a fan project. It isn't affiliated with or endorsed by Grinding Gear Games.</p>
+</footer>
+</body>
+</html>

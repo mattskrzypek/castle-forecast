@@ -1,0 +1,14 @@
+{
+  "name": "castle-forecast",
+  "version": "0.1.0",
+  "description": "Daily odds of which Path of Exile 2 endgame castles fall next, scored in public",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "update": "node bin/update.js",
+    "serve": "node bin/serve.js"
+  }
+}
