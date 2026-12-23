@@ -30,3 +30,12 @@ Reading this as: a live forecast for PoE 2 players, in the style of a weather-se
 - **Factions** have a colour and a shape, so colour is never the only cue.
 - **Barlow** comes from road signs and stays legible in dense lists and numbers.
 - **Light and dark** both ship, following the visitor's system setting at first.
+
+## Recovery
+
+Agreed 2026-12-23. The GitHub repo is the record; the collector holds a working copy.
+
+- **Acceptable loss:** about 15 minutes of unpushed data.
+- **Acceptable downtime:** up to a day. The site stays up and warns that its data is old.
+- **Rollback:** stop the collector, revert the bad commit, or turn off GitHub Pages.
+- **Rebuild:** clone the repo and start the collector again. Never edit past lines in `data/forecasts/`.
