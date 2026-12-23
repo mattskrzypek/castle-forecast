@@ -11,11 +11,16 @@ Needs Node.js 22 or newer. There are no packages to install.
 ```sh
 node bin/update.js           # collect once and rebuild the site data
 node bin/update.js --watch   # the same, every five minutes
+node bin/update.js --no-fetch  # rebuild the site from saved data only
 node bin/serve.js            # preview at http://127.0.0.1:4170
 node --test
 ```
 
 `site/` is static and can be hosted anywhere once `site/data/` has been built.
+
+## How it is published
+
+An always-on collector runs `node bin/update.js --watch --push`. It commits `data/` to `main` every 15 minutes, or at once when it locks a day's odds. Each push runs the tests, rebuilds the site from the committed data and deploys it to GitHub Pages. The commit times show that the odds came before the outcomes.
 
 ## How it works
 
@@ -26,6 +31,7 @@ node --test
 | `src/forecast.js`, `src/model.js` | Logistic regression per league, refitted on each update from the last 21 days |
 | `src/scorecard.js` | Decides when to lock odds and scores them |
 | `src/chronicle.js` | Writes the daily war summary |
+| `src/push.js` | Commits and pushes new data |
 | `bin/backfill.js` | Seeds empty history from other trackers' Git history |
 
 `data/forecasts/` is the record of locked odds. Only ever append to it. Entries marked `replay` were reconstructed from backfilled data and are never counted in the live score.
@@ -35,7 +41,6 @@ node --test
 - The collector needs a machine that is always on. A tracker using a 15-minute GitHub Actions schedule got a snapshot only about every five hours.
 - The API sends no CORS header, so browsers can't call it directly.
 - The page warns visitors when data is more than 30 minutes old, so publish more often than that.
-- The locked odds are only convincing if they are published before the outcome. Push `data/forecasts/` when it changes.
 
 ## Credits
 

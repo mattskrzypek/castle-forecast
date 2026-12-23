@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Collect every league, lock today's odds if due, and rebuild the site data.
 //   node bin/update.js          one pass
-//   node bin/update.js --watch  every five minutes, as often as GGG refreshes
+//   --watch     repeat every five minutes, as often as GGG refreshes
+//   --push      commit data/ and push it: at once when odds are locked, else every 15 minutes
+//   --no-fetch  only rebuild the site from saved data
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -10,6 +12,10 @@ import { appendSnapshot, loadHistory } from '../src/history.js';
 import { forecast } from '../src/forecast.js';
 import { lockDue } from '../src/scorecard.js';
 import { sitePayload } from '../src/publish.js';
+import { pushData } from '../src/push.js';
+
+const PUSH_EVERY = 15 * 60_000;
+const flag = (name) => process.argv.includes(`--${name}`);
 
 const root = join(import.meta.dirname, '..');
 const siteData = join(root, 'site', 'data');
@@ -22,35 +28,50 @@ async function update(league) {
   const dir = join(root, 'data', 'history', league);
   const ledgerPath = join(root, 'data', 'forecasts', `${league}.jsonl`);
   let note = 'no new data';
-  try {
-    if (appendSnapshot(dir, await fetchSnapshot(league))) note = 'new snapshot';
-  } catch (err) {
-    note = `feed unavailable (${err.message})`;
+  let locked = false;
+  if (!flag('no-fetch')) {
+    try {
+      if (appendSnapshot(dir, await fetchSnapshot(league))) note = 'new snapshot';
+    } catch (err) {
+      note = `feed unavailable (${err.message})`;
+    }
   }
 
   const history = loadHistory(dir);
-  if (!history.length) return `${league}: ${note}, no history yet`;
+  if (!history.length) return { note: `${league}: ${note}, no history yet`, locked };
   let ledger = readLedger(ledgerPath);
-  if (lockDue(ledger, history.at(-1).t, Date.now())) {
+  if (!flag('no-fetch') && lockDue(ledger, history.at(-1).t, Date.now())) {
     const f = forecast(history);
     if (f) {
       const entry = { t: f.t, kind: 'live', odds: Object.fromEntries(f.castles.map((x) => [x.i, x.p])), picks: f.picks, rule: f.rule };
       appendFileSync(ledgerPath, `${JSON.stringify(entry)}\n`);
       ledger = [...ledger, entry];
+      locked = true;
       note += ', locked today\'s odds';
     }
   }
   const out = join(siteData, `${league}.json`);
   writeFileSync(`${out}.tmp`, JSON.stringify(sitePayload(league, history, ledger)));
   renameSync(`${out}.tmp`, out);
-  return `${league}: ${note}`;
+  return { note: `${league}: ${note}`, locked };
 }
 
+let lastPush = 0;
 do {
+  let locked = false;
   for (const league of Object.keys(LEAGUES)) {
-    try { console.log(new Date().toISOString(), await update(league)); }
-    catch (err) { console.error(new Date().toISOString(), league, err); process.exitCode = 1; }
+    try {
+      const result = await update(league);
+      locked ||= result.locked;
+      console.log(new Date().toISOString(), result.note);
+    } catch (err) { console.error(new Date().toISOString(), league, err); process.exitCode = 1; }
   }
-  if (!process.argv.includes('--watch')) break;
+  if (flag('push') && (locked || Date.now() - lastPush >= PUSH_EVERY)) {
+    try {
+      if (pushData(root, `data: castle snapshots to ${new Date().toISOString().slice(0, 16)}Z`)) console.log(new Date().toISOString(), 'pushed');
+      lastPush = Date.now();
+    } catch (err) { console.error(new Date().toISOString(), 'push failed, will retry:', err.stderr || err.message); process.exitCode = 1; }
+  }
+  if (!flag('watch')) break;
   await sleep(5 * 60_000);
 } while (true);
